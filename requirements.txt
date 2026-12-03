@@ -1,0 +1,12 @@
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+opencv-python-headless>=4.9
+numpy>=1.26
+pillow>=10.0
+pillow-heif>=0.16
+pytesseract>=0.3.10
+pypdfium2>=4.25
+openpyxl>=3.1
+rapidfuzz>=3.6
+qrcode>=7.4
