@@ -67,14 +67,18 @@ code points to the right address.
 > in it (Debian Tesseract packages + `pip install -r requirements.txt`) was run and
 > tested separately. Report any build problem and I'll fix it.
 
-### Option B: Windows, no Docker
+### Option B: Windows, no Docker (two steps)
 
 1. Install **Tesseract** with the UB Mannheim installer
    (https://github.com/UB-Mannheim/tesseract/wiki). On the *Choose Components* page,
-   expand **Additional language data** and tick **Greek**. Keep the default path
-   `C:\Program Files\Tesseract-OCR` (the app finds it there; otherwise set `TESSERACT_CMD`).
-2. Install **uv** (https://docs.astral.sh/uv/).
-3. Double-click `start-windows.bat` or run `uv run run.py`, then open http://localhost:8000.
+   expand **Additional language data** and tick **Greek**. Keep the default install path
+   (the app finds it there; otherwise set `TESSERACT_CMD`).
+2. Double-click `start-windows.bat`. On the first run it installs
+   [uv](https://docs.astral.sh/uv/), which downloads Python and the libraries into the
+   project (a few minutes, needs internet once). The browser then opens
+   http://localhost:8000 by itself. Closing the black window stops the app.
+
+You don't need to install Python, Docker or anything else.
 
 ### Option C: Linux / WSL / macOS
 

@@ -29,7 +29,11 @@ TESSDATA_DIR = os.environ.get("TESSDATA_DIR")  # optional: e.g. a tessdata_best 
 if os.environ.get("TESSERACT_CMD"):
     pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
 elif os.name == "nt":  # default location of the Windows installer
-    for _p in (r"C:\Program Files\Tesseract-OCR\tesseract.exe", r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"):
+    for _p in (
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),  # "just for me" install
+    ):
         if os.path.exists(_p):
             pytesseract.pytesseract.tesseract_cmd = _p
             break
