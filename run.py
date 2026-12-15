@@ -1,6 +1,7 @@
 """Start the app:  python run.py   (or: uv run run.py)
 
-Listens on all network interfaces so phones on the same Wi-Fi can connect.
+Listens only on this computer (127.0.0.1). Set HOST=0.0.0.0 to let phones on
+the same network connect.
 Environment variables are described in README.md.
 """
 import os
@@ -30,7 +31,7 @@ if __name__ == "__main__":
         threading.Thread(target=_open_browser_when_ready, args=(port,), daemon=True).start()
     uvicorn.run(
         "app.main:app",
-        host=os.environ.get("HOST", "0.0.0.0"),
+        host=os.environ.get("HOST", "127.0.0.1"),
         port=port,
         log_level="info",
     )

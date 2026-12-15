@@ -53,56 +53,73 @@ Always have someone review before you rely on the data.
 
 ## Run it
 
-### Option A: Docker (simplest)
+### Option A: Windows PC without internet (offline bundle, recommended)
+
+The bundle holds everything the app needs: Python, the libraries, the Tesseract installer
+and the Greek/English models. The offline PC needs no internet and nothing else installed.
+
+**Build it** on a trusted Windows PC that has internet (nothing needs to be installed there):
+
+1. Double-click `build-offline-bundle.bat`. It downloads each part, checks it against
+   the SHA-256 hash pinned in `offline/build.ps1` (Python libraries: `requirements-lock.txt`)
+   and stops if any file doesn't match. It uses only prebuilt packages; nothing is compiled.
+2. The result is `dist\greek-docs-ocr-offline.zip` (about 150 MB) and its SHA-256 in
+   `dist\greek-docs-ocr-offline.zip.sha256.txt`. `BUILD-INFO.txt` inside the zip lists
+   every version and hash.
+
+**Install it** on the offline PC:
+
+1. Copy the zip over. Check that it arrived intact: `certutil -hashfile greek-docs-ocr-offline.zip SHA256`
+   must print the same hash. Unzip it anywhere.
+2. Run the Tesseract installer in the `setup` folder once, with its default options. You
+   don't need to tick Greek, because the models come with the bundle.
+3. Double-click `START.bat`. The browser opens http://localhost:8000. Closing the black
+   window stops the app. Documents are stored in the `data` folder next to `START.bat`.
+
+The pinned parts are official CPython 3.13 (Python Software Foundation, from nuget.org),
+Tesseract 5.4.0 for Windows (built by UB Mannheim, the build the Tesseract project points
+to) and Tesseract's own `tessdata_fast` 4.1.0 models. These models are byte-identical to
+the ones the accuracy numbers above were measured with. To update a part, change its URL
+and hash together. Regenerate `requirements-lock.txt` from `uv.lock` with
+`uv export --no-dev --no-emit-project --format requirements-txt -o requirements-lock.txt`.
+
+### Option B: Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-Open http://localhost:8000. Data is kept in `./data`. For phones, set
-`PUBLIC_URL` in `docker-compose.yml` to `http://<your-PC-LAN-IP>:8000` so the QR
-code points to the right address.
+Open http://localhost:8000. Data is kept in `./data`.
 
 > I couldn't build the image in my environment because Docker Hub was blocked there. Every step
 > in it (Debian Tesseract packages + `pip install -r requirements.txt`) was run and
 > tested separately. Report any build problem and I'll fix it.
 
-### Option B: Windows, no Docker (two steps)
-
-1. Install **Tesseract** with the UB Mannheim installer
-   (https://github.com/UB-Mannheim/tesseract/wiki). On the *Choose Components* page,
-   expand **Additional language data** and tick **Greek**. Keep the default install path
-   (the app finds it there; otherwise set `TESSERACT_CMD`).
-2. Double-click `start-windows.bat`. On the first run it installs
-   [uv](https://docs.astral.sh/uv/), which downloads Python and the libraries into the
-   project (a few minutes, needs internet once). The browser then opens
-   http://localhost:8000 by itself. Closing the black window stops the app.
-
-You don't need to install Python, Docker or anything else.
-
-### Option C: Linux / WSL / macOS
+### Option C: from source (developers)
 
 ```bash
 sudo apt install tesseract-ocr tesseract-ocr-ell     # macOS: brew install tesseract tesseract-lang
-uv run run.py                                         # or: pip install -r requirements.txt && python run.py
+uv run run.py                                         # Windows: start-windows.bat (needs uv + Tesseract)
 ```
 
 The page header turns red if the Greek language data (`ell`) is missing.
 
-## Using it from phones
+## Network access (off by default)
 
-The phone must be on the **same Wi-Fi** as the PC. Click **📱 Κινητό** in the app and
-scan the QR code. If the page doesn't open:
+The app listens only on `127.0.0.1`, so **only the PC it runs on can open it**. Other
+devices can't connect and the 📱 Κινητό (phone/QR) button is hidden.
 
-- **Windows firewall**: allow Python (or Docker) when Windows asks, or run this once as
-  administrator:
+Phone access is a deliberate choice: start the app with `HOST=0.0.0.0` (Docker: map the
+port as `"8000:8000"` and set `PUBLIC_URL`). The console then warns that network access is
+on. Traffic is plain HTTP, so anyone on the same network can read it. Only do this on a
+network you trust, and set `APP_PASSWORD`. With it on:
+
+- The phone must be on the **same Wi-Fi** as the PC. Click **📱 Κινητό** and scan the QR code.
+- **Windows firewall**: allow Python when Windows asks, or run this once as administrator:
   `netsh advfirewall firewall add rule name="OCR app" dir=in action=allow protocol=TCP localport=8000`
-- **WSL2**: phones can't reach WSL by default. Use Docker Desktop, run natively on
-  Windows, or enable `networkingMode=mirrored` in `%UserProfile%\.wslconfig`.
-- **Camera button**: it uses the phone's normal camera app, so it works over plain
-  `http://` with no certificate setup.
-
-Set `APP_PASSWORD` if the network is shared with people who shouldn't see the documents.
+- **WSL2**: phones can't reach WSL by default. Enable `networkingMode=mirrored` in
+  `%UserProfile%\.wslconfig`.
+- **Camera button**: it uses the phone's normal camera app, so it works over plain `http://`.
 
 ## Workflow
 
@@ -121,7 +138,7 @@ Set `APP_PASSWORD` if the network is shared with people who shouldn't see the do
 
 | variable | default | |
 |---|---|---|
-| `PORT` / `HOST` | `8000` / `0.0.0.0` | where the server listens |
+| `PORT` / `HOST` | `8000` / `127.0.0.1` | where the server listens; `0.0.0.0` lets other devices connect (see *Network access*) |
 | `DATA_DIR` | `./data` | documents, page images, `templates.json` |
 | `APP_PASSWORD` | empty | if set, browsers ask for it (any username) |
 | `CONF_THRESHOLD` | `85` | default highlight threshold (also adjustable in the UI) |
@@ -165,7 +182,7 @@ models (Apache-2.0).
 
 ## Σύντομες οδηγίες (για τους χρήστες)
 
-1. Ανοίξτε τη διεύθυνση της εφαρμογής (στο κινητό: σκανάρετε το QR από το κουμπί «Κινητό»).
+1. Ανοίξτε την εφαρμογή με διπλό κλικ στο START.bat (ανοίγει μόνη της στον browser).
 2. Διαλέξτε **Πρότυπο** και πατήστε **📷 Φωτογραφία** ή **📁 Αρχεία / PDF**.
    Για έγγραφο πολλών σελίδων, τσεκάρετε «σελίδες ενός εγγράφου» πριν τραβήξετε.
 3. Όταν η κατάσταση γίνει «Προς έλεγχο», πατήστε **Έλεγχος**. Πατήστε σε κάθε κίτρινο ή κόκκινο

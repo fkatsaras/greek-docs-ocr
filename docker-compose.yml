@@ -6,7 +6,8 @@ services:
         TESSDATA: standard        # or "best" (slower, see Dockerfile)
     image: greek-docs-ocr
     ports:
-      - "8000:8000"
+      # Only this PC can connect. For phones, use "8000:8000" and set PUBLIC_URL.
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/data              # documents, page images and templates live here
     environment:

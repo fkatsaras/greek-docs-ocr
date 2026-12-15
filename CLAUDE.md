@@ -6,7 +6,8 @@ See README.md for the user-facing description, setup and accuracy numbers.
 
 ## Commands
 
-- Run: `uv run run.py` (serves http://localhost:8000 on 0.0.0.0; data in `./data`)
+- Run: `uv run run.py` (serves http://localhost:8000 on 127.0.0.1 only; `HOST=0.0.0.0` for phones; data in `./data`)
+- Offline Windows bundle: `build-offline-bundle.bat` → `offline/build.ps1` (pinned + SHA-256-checked downloads; libraries from `requirements-lock.txt`, regenerate with `uv export` after changing `uv.lock`)
 - Tests: `uv run --group dev pytest` (`tests/test_pipeline.py` needs Tesseract with `ell`)
 - Accuracy benchmark: `uv run scripts/benchmark.py samples` (or any folder of image + `.json` ground truth)
 - Regenerate synthetic samples: `python dev/make_samples.py out_dir` (needs playwright + chromium)

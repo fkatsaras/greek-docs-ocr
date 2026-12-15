@@ -9,6 +9,7 @@ ARG TESSDATA=standard
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DATA_DIR=/data \
+    HOST=0.0.0.0 \
     PORT=8000
 
 RUN apt-get update \

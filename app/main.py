@@ -32,6 +32,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 STATIC = Path(__file__).parent / "static"
 PASSWORD = os.environ.get("APP_PASSWORD", "")
 CONF_THRESHOLD = float(os.environ.get("CONF_THRESHOLD", "85"))
+# Only this PC can connect unless HOST is set to a network address on purpose
+# (e.g. HOST=0.0.0.0 for phones on the same network). The phone/QR feature
+# follows that choice.
+HOST = os.environ.get("HOST", "127.0.0.1")
+LAN_ENABLED = HOST not in ("127.0.0.1", "localhost", "::1")
 WORKERS = int(os.environ.get("WORKERS", max(1, min(4, (os.cpu_count() or 2) // 2))))
 DISPLAY_MAX_W = 1800
 
@@ -119,7 +124,11 @@ async def lifespan(_app: FastAPI):
             jobs.put(doc["id"])
     log.info("Data folder: %s", storage.DATA_DIR)
     log.info("Open on this computer:  http://localhost:%s", os.environ.get("PORT", "8000"))
-    log.info("Open on phones (same Wi-Fi):  %s", lan_url())
+    if LAN_ENABLED:
+        log.warning("Network access is ON (HOST=%s): other devices can connect.", HOST)
+        log.info("Open on phones (same Wi-Fi):  %s", lan_url())
+    else:
+        log.info("Network access is off: only this computer can connect.")
     yield
 
 
@@ -157,7 +166,7 @@ def health():
         return {"ok": False, "error": f"Το Tesseract δεν βρέθηκε: {e}"}
     missing = [lang for lang in ("ell", "eng") if lang not in langs]
     return {"ok": not missing, "tesseract": version, "languages": langs, "missing": missing,
-            "conf_threshold": CONF_THRESHOLD, "lan_url": lan_url(), "queue": jobs.qsize()}
+            "conf_threshold": CONF_THRESHOLD, "lan": LAN_ENABLED, "lan_url": lan_url(), "queue": jobs.qsize()}
 
 
 @app.get("/api/docs")
@@ -346,6 +355,8 @@ def api_export(ids: str = ""):
 # --------------------------------------------------------------------------
 
 def lan_url() -> str:
+    if not LAN_ENABLED:
+        return ""
     port = os.environ.get("PORT", "8000")
     public = os.environ.get("PUBLIC_URL")
     if public:
@@ -365,6 +376,8 @@ def api_qr():
     import qrcode
     import qrcode.image.svg
 
+    if not LAN_ENABLED:
+        raise HTTPException(404, "Network access is off")
     img = qrcode.make(lan_url(), image_factory=qrcode.image.svg.SvgPathImage, box_size=8, border=2)
     buf = io.BytesIO()
     img.save(buf)

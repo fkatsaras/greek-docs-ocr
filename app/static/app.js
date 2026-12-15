@@ -628,6 +628,7 @@ $("#btnQr").onclick = async () => {
 (async function init() {
   try {
     state.health = await api("/api/health");
+    $("#btnQr").hidden = !state.health.lan;
     if (!state.health.ok) {
       const b = $("#banner"); b.hidden = false;
       b.textContent = state.health.error || `Λείπουν γλώσσες του Tesseract: ${state.health.missing.join(", ")} — η αναγνώριση ελληνικών δεν θα δουλέψει σωστά. Δείτε το README.`;
